@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CityFlow Pro: Refactored Traffic Simulation</title>
+    <script src="https://cdntailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #fefce8; 
+            --panel-bg: #ffffff;
+            --border-color: #fde68a;
+            --text-color: #44403c;
+            --header-color: #ca8a04;
+            --accent-color: #facc15;
+            --accent-hover: #eab308;
+            --btn-green: #84cc16;
+            --btn-red: #ef4444;
+            --road-color: #78716c;
+            --sidewalk-color: #f5f5f4;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            background-color: var(--sidewalk-color);
+        }
+        .control-panel {
+            width: 350px;
+            flex-shrink: 0;
+            background-color: var(--panel-bg);
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border-color);
+            overflow-y: auto;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.05);
+        }
+        .control-section {
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1.25rem;
+            margin-bottom: 1.25rem;
+        }
+        .control-section:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.875rem;
+            padding: 0.5rem 0;
+        }
+        .stat-value {
+            font-weight: 600;
+            background-color: var(--bg-color);
+            padding: 0.2rem 0.6rem;
+            border-radius: 9999px;
+            min-width: 30px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+        }
+        input[type="range"] {
+            -webkit-appearance: none; appearance: none;
+            flex-grow: 1; height: 6px;
+            background: var(--border-color); border-radius: 3px;
+            outline: none;
+            transition: box-shadow 0.15s ease-in-out;
+        }
+        input[type="range"]:focus {
+            box-shadow: 0 0 0 3px var(--accent-hover);
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none;
+            width: 18px; height: 18px;
+            background: var(--accent-color);
+            cursor: pointer; border-radius: 50%;
+            border: 3px solid var(--panel-bg);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+        .btn {
+            width: 100%; font-weight: bold; padding: 0.5rem 1rem;
+            border-radius: 0.5rem; transition: all 0.2s;
+            border: none; cursor: pointer; color: white;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+        }
+        .btn:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px var(--accent-hover);
+        }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-primary { background-color: var(--accent-color); color: var(--text-color); }
+        .btn-primary:hover:not(:disabled) { background-color: var(--accent-hover); }
+        .btn-primary.paused { background-color: var(--btn-red); color: white; }
+        .btn.flash {
+            animation: flash-animation 0.5s ease;
+        }
+        @keyframes flash-animation {
+            50% { background-color: white; }
+        }
+        .active { outline: 2px solid var(--header-color); }
+        #lightStatus { transition: all 0.3s ease; }
+    </style>
+</head>
+<body>
+    <div class="control-panel">
+        <h1 class="text-2xl font-bold mb-4" style="color: var(--header-color);">CityFlow Pro</h1>
+        
+        <div class="control-section">
+            <h2 class="text-sm font-semibold mb-2 uppercase tracking-wider">Live Stats</h2>
+            <div class="stat-item"><span class="stat-label">Vehicle Count</span><span id="vehiclesValue" class="stat-value">100</span></div>
+            <div class="stat-item"><span class="stat-label">N/S Pressure</span><span id="nsDensityValue" class="stat-value">0</span></div>
+            <div class="stat-item"><span class="stat-label">E/W Pressure</span><span id="ewDensityValue" class="stat-value">0</span></div>
+            <div class="stat-item"><span class="stat-label">Light System Status</span><span id="lightStatus" class="stat-value">AUTO</span></div>
+        </div>
+
+        <div class="control-section">
+            <h2 class="text-sm font-semibold mb-3 uppercase tracking-wider">Simulation Controls</h2>
+            <div class="mb-4">
+                <label for="vehiclesSlider" class="text-sm font-medium">Vehicle Density</label>
+                <input type="range" id="vehiclesSlider" min="10" max="400" step="10" value="100" class="mt-1 w-full" title="Adjust the maximum number of vehicles" aria-label="Vehicle Density Slider">
+            </div>
+            <div>
+                <label for="speedSlider" class="text-sm font-medium">Simulation Speed</label>
+                <input type="range" id="speedSlider" min="0.1" max="5" step="0.1" value="1.0" class="mt-1 w-full mb-4" title="Adjust the speed of the simulation" aria-label="Simulation Speed Slider">
+            </div>
+            <button id="pauseButton" class="btn btn-primary mb-2" title="Pause or resume the simulation (P key)" aria-label="Pause or resume simulation">Pause</button>
+            <button id="dispatchAmbulanceButton" class="btn btn-primary" style="background-color: var(--btn-red); color: white;" title="Manually dispatch an ambulance" aria-label="Dispatch Ambulance">Dispatch Ambulance</button>
+        </div>
+
+        <div class="control-section">
+            <h2 class="text-sm font-semibold mb-3 uppercase tracking-wider">Traffic Light Control</h2>
+            <div class="grid grid-cols-2 gap-2 mb-2">
+                <button id="forceNSButton" class="btn" style="background-color:#84cc16;" title="Manually set North/South to green" aria-label="Force North-South Green">N/S Green</button>
+                <button id="forceEWButton" class="btn" style="background-color:#84cc16;" title="Manually set East/West to green" aria-label="Force East-West Green">E/W Green</button>
+            </div>
+            <button id="resumeAutoButton" class="btn" style="background-color:#a8a29e;" title="Resume the smart adaptive AI for traffic lights" aria-label="Resume Automatic Control">Resume Auto</button>
+        </div>
+    </div>
+    <canvas id="simulationCanvas"></canvas>
+
+    <script id="worker" type="javascript/worker">
+    // ================================================================================= //
+    // --- WORKER-SIDE SIMULATION LOGIC ---                                            --- //
+    // ================================================================================= //
+
+    // --- CONFIGURATION: SINGLE SOURCE OF TRUTH ---
+    const CONFIG = {
+        LANE_COUNT: 3,
+        LANE_WIDTH: 14,
+        get ROAD_WIDTH() { return this.LANE_COUNT * this.LANE_WIDTH * 2; },
+        
+        // Vehicle Behavior
+        SAFE_DISTANCE: 60, 
+        SMOOTHING_FACTOR: 0.08,
+        BRAKE_DECELERATION: 0.2,
+        STUCK_TIMER_LIMIT: 700,
+        STUCK_COLLISION_DURATION: 10,
+        
+        // Traffic Light Logic
+        MIN_GREEN_TIME: 90, 
+        YELLOW_LIGHT_DURATION: 45,
+        ALL_RED_DURATION: 20,
+        PRESSURE_WEIGHT: 0.1, 
+        PRESSURE_THRESHOLD: 5,
+
+        // Incident & Emergency
+        ACCIDENT_PAUSE_DURATION: 150,
+        AMBULANCE_SPAWN_CHANCE: 0.003,
+        RANDOM_ACCIDENT_PROBABILITY: 0.0001,
+        AMBULANCE_DETECTION_RANGE: 400,
+        
+        // System
+        FIXED_TIMESTEP: 1000 / 60,
+    };
+
+    // --- SIMULATION CLASSES ---
+
+    class Vehicle {
+        constructor(config) {
+            this.id = Math.random();
+            this.lane = config.lane;
+            this.direction = config.direction;
+            this.type = config.type || 'car';
+            this.width = 7;
+            this.height = 14;
+            this.stuckTimer = 0;
+            this.isBraking = false;
+            this.isCollided = false;
+            this.collisionTimer = 0;
+            this.waitingTime = 0;
+            this.canvasWidth = config.canvasWidth;
+            this.canvasHeight = config.canvasHeight;
+            
+            if (this.type === 'ambulance') {
+                this.maxSpeed = (Math.random() * 0.4 + 1.2) * 2.0;
+                this.color = '#ffffff'; // FIX: Ambulance is now white
+            } else {
+                this.maxSpeed = (Math.random() * 0.4 + 0.9) * 2.0;
+                this.color = `hsl(${Math.random() * 360}, 70%, 60%)`;
+            }
+            this.speed = this.maxSpeed;
+            this.spawn();
+        }
+
+        spawn() {
+            const centerX = this.canvasWidth / 2;
+            const centerY = this.canvasHeight / 2;
+            const spawnMargin = 50;
+            const laneOffset = (Math.random() - 0.5) * 2;
+            if (this.direction === 'S') { this.x = centerX - CONFIG.ROAD_WIDTH / 2 + (this.lane * CONFIG.LANE_WIDTH) + (CONFIG.LANE_WIDTH / 2) + laneOffset; this.y = -spawnMargin; } 
+            else if (this.direction === 'N') { this.x = centerX + (this.lane * CONFIG.LANE_WIDTH) + (CONFIG.LANE_WIDTH / 2) + laneOffset; this.y = this.canvasHeight + spawnMargin; } 
+            else if (this.direction === 'E') { this.x = -spawnMargin; this.y = centerY - CONFIG.ROAD_WIDTH / 2 + (this.lane * CONFIG.LANE_WIDTH) + (CONFIG.LANE_WIDTH / 2) + laneOffset; } 
+            else if (this.direction === 'W') { this.x = this.canvasWidth + spawnMargin; this.y = centerY + (this.lane * CONFIG.LANE_WIDTH) + (CONFIG.LANE_WIDTH / 2) + laneOffset; }
+        }
+        
+        isOffscreen() {
+            const isNanCoord = isNaN(this.x) || isNaN(this.y);
+            const isOutOfBounds = this.x < -100 || this.x > this.canvasWidth + 100 || this.y < -100 || this.y > this.canvasHeight + 100;
+            return isNanCoord || isOutOfBounds;
+        }
+
+        getBorders() {
+            const { x, y, width, height, direction } = this;
+            if (direction === 'N' || direction === 'S') { return { left: x - width / 2, right: x + width / 2, top: y - height / 2, bottom: y + height / 2 }; } 
+            else { return { left: x - height / 2, right: x + height / 2, top: y - width / 2, bottom: y + width / 2 }; }
+        }
+
+        update(simulation) {
+            if (this.isCollided) {
+                this.collisionTimer--;
+                if (this.collisionTimer <= 0) this.isCollided = false;
+                this.isBraking = true;
+                return;
+            }
+
+            let desiredSpeed = this.maxSpeed;
+            let mustStop = false;
+
+            let leader = simulation.grid.findLeader(this);
+            if (leader) {
+                const dist = Math.hypot(this.x - leader.x, this.y - leader.y);
+                if (dist < CONFIG.SAFE_DISTANCE) {
+                   desiredSpeed = leader.isBraking ? leader.speed * 0.8 : Math.min(this.maxSpeed, leader.speed * 0.9);
+                   if(dist < CONFIG.SAFE_DISTANCE / 2) {
+                       mustStop = true;
+                   }
+                }
+            }
+
+            if (this.type !== 'ambulance' && !mustStop) {
+                const light = (this.direction === 'N' || this.direction === 'S') ? simulation.trafficLights.ns : simulation.trafficLights.ew;
+                const iYStart = this.canvasHeight / 2 - CONFIG.ROAD_WIDTH / 2, iYEnd = this.canvasHeight / 2 + CONFIG.ROAD_WIDTH / 2;
+                const iXStart = this.canvasWidth / 2 - CONFIG.ROAD_WIDTH / 2, iXEnd = this.canvasWidth / 2 + CONFIG.ROAD_WIDTH / 2;
+
+                let distToIntersection = Infinity;
+                if (this.direction === 'S' && this.y < iYStart) distToIntersection = iYStart - this.y;
+                else if (this.direction === 'N' && this.y > iYEnd) distToIntersection = this.y - iYEnd;
+                else if (this.direction === 'E' && this.x < iXStart) distToIntersection = iXStart - this.x;
+                else if (this.direction === 'W' && this.x > iXEnd) distToIntersection = this.x - iXEnd;
+
+                if (light !== 'green') {
+                    const stoppingDistance = (this.speed * this.speed) / (2 * CONFIG.BRAKE_DECELERATION) + this.height * 2;
+                    if (distToIntersection < stoppingDistance) {
+                        mustStop = true;
+                    }
+                }
+
+                if (light === 'green' && distToIntersection < CONFIG.SAFE_DISTANCE) {
+                    if (!simulation.isIntersectionClearFor(this) || !simulation.isExitLaneClearFor(this)) {
+                        mustStop = true;
+                    }
+                }
+            }
+
+            if (mustStop) {
+                this.isBraking = true;
+                this.speed -= CONFIG.BRAKE_DECELERATION * simulation.replaySpeed;
+                if (this.speed < 0) this.speed = 0;
+            } else {
+                this.isBraking = desiredSpeed < this.speed - 0.1;
+                this.speed += (desiredSpeed - this.speed) * CONFIG.SMOOTHING_FACTOR * simulation.replaySpeed;
+            }
+             if (this.speed > this.maxSpeed) this.speed = this.maxSpeed;
+
+            if (this.speed < 0.1) {
+                this.stuckTimer++; this.waitingTime++;
+            } else {
+                this.stuckTimer = 0; this.waitingTime = 0;
+            }
+
+            if (this.stuckTimer > CONFIG.STUCK_TIMER_LIMIT) {
+                this.isCollided = true; this.collisionTimer = CONFIG.STUCK_COLLISION_DURATION; this.stuckTimer = 0;
+            }
+            
+            if (this.type !== 'ambulance' && !this.isCollided && this.speed > 0.1 && Math.random() < CONFIG.RANDOM_ACCIDENT_PROBABILITY * simulation.replaySpeed) {
+                this.isCollided = true; this.collisionTimer = CONFIG.ACCIDENT_PAUSE_DURATION * 2; this.speed = 0;
+                return;
+            }
+
+            const effectiveSpeed = this.speed * simulation.replaySpeed;
+            if (this.direction === 'S') this.y += effectiveSpeed; if (this.direction === 'N') this.y -= effectiveSpeed;
+            if (this.direction === 'E') this.x += effectiveSpeed; if (this.direction === 'W') this.x -= effectiveSpeed;
+        }
+    }
+
+    class SpatialGrid {
+        constructor(width, height, cellSize) {
+            this.cellSize = cellSize;
+            this.cols = Math.max(1, Math.ceil(width / cellSize));
+            this.rows = Math.max(1, Math.ceil(height / cellSize));
+            this.grid = new Array(this.cols * this.rows).fill(null).map(() => new Set());
+        }
+
+        getIndex(x, y) {
+            const col = Math.max(0, Math.min(this.cols - 1, Math.floor(x / this.cellSize)));
+            const row = Math.max(0, Math.min(this.rows - 1, Math.floor(y / this.cellSize)));
+            return row * this.cols + col;
+        }
+
+        insert(vehicle) {
+            if (isNaN(vehicle.x) || isNaN(vehicle.y)) return;
+            const index = this.getIndex(vehicle.x, vehicle.y);
+            if (this.grid[index]) {
+                this.grid[index].add(vehicle);
+                vehicle.gridIndex = index;
+            }
+        }
+        
+        clear() { this.grid.forEach(cell => cell.clear()); }
+
+        query(point) {
+            const candidates = new Set();
+            const col = Math.floor(point.x / this.cellSize);
+            const row = Math.floor(point.y / this.cellSize);
+            for (let r = row - 1; r <= row + 1; r++) {
+                for (let c = col - 1; c <= col + 1; c++) {
+                    if (c >= 0 && c < this.cols && r >= 0 && r < this.rows) {
+                        const index = r * this.cols + c;
+                        this.grid[index].forEach(v => { 
+                            if (v !== point) candidates.add(v);
+                        });
+                    }
+                }
+            }
+            return candidates;
+        }
+        
+        findLeader(vehicle) {
+            const candidates = this.query(vehicle);
+            let leader = null; 
+            let min_dist = Infinity;
+            for (const other of candidates) {
+                if (vehicle.direction !== other.direction || vehicle.lane !== other.lane) continue;
+                
+                let dist = Infinity;
+                switch(vehicle.direction) {
+                    case 'S': if(other.y > vehicle.y) dist = other.y - vehicle.y; break;
+                    case 'N': if(other.y < vehicle.y) dist = vehicle.y - other.y; break;
+                    case 'E': if(other.x > vehicle.x) dist = other.x - vehicle.x; break;
+                    case 'W': if(other.x < vehicle.x) dist = vehicle.x - other.x; break;
+                }
+
+                if (dist < min_dist) {
+                    min_dist = dist;
+                    leader = other;
+                }
+            }
+            return leader;
+        }
+    }
+
+    class Simulation {
+        constructor(config) {
+            this.canvasWidth = config.width;
+            this.canvasHeight = config.height;
+            this.numVehicles = config.numVehicles;
+            this.replaySpeed = config.replaySpeed;
+            this.vehicles = [];
+            this.minorAccidents = 0;
+            this.trafficLights = { ns: 'green', ew: 'red', timer: CONFIG.MIN_GREEN_TIME };
+            this.lightControlMode = 'AUTO';
+            this.grid = new SpatialGrid(this.canvasWidth, this.canvasHeight, CONFIG.SAFE_DISTANCE);
+        }
+
+        updateSetting(key, value) {
+            if (key === 'numVehicles') this.numVehicles = Math.max(10, Math.min(400, value));
+            if (key === 'replaySpeed') this.replaySpeed = Math.max(0.1, Math.min(5, value));
+            if (key === 'canvasSize') {
+                this.canvasWidth = value.width;
+                this.canvasHeight = value.height;
+                this.grid = new SpatialGrid(this.canvasWidth, this.canvasHeight, CONFIG.SAFE_DISTANCE);
+            }
+        }
+
+        setManualLights(direction) {
+            this.lightControlMode = 'MANUAL';
+            if (direction === 'ns') {
+                this.trafficLights.ns = 'green';
+                this.trafficLights.ew = 'red';
+            } else {
+                this.trafficLights.ns = 'red';
+                this.trafficLights.ew = 'green';
+            }
+            this.trafficLights.timer = 99999;
+        }
+
+        resumeAutoLights() {
+            this.lightControlMode = 'AUTO';
+            this.trafficLights.timer = 1;
+        }
+
+        isIntersectionClearFor(vehicle) {
+            const iYStart = this.canvasHeight / 2 - CONFIG.ROAD_WIDTH / 2, iYEnd = this.canvasHeight / 2 + CONFIG.ROAD_WIDTH / 2;
+            const iXStart = this.canvasWidth / 2 - CONFIG.ROAD_WIDTH / 2, iXEnd = this.canvasWidth / 2 + CONFIG.ROAD_WIDTH / 2;
+            for(const other of this.grid.query(vehicle)) {
+                const b = other.getBorders();
+                if (b.right > iXStart && b.left < iXEnd && b.bottom > iYStart && b.top < iYEnd) {
+                    const isParallel = ((vehicle.direction === 'N' || vehicle.direction === 'S') === (other.direction === 'N' || other.direction === 'S'));
+                    if (!isParallel) return false;
+                }
+            }
+            return true;
+        }
+
+        isExitLaneClearFor(vehicle) {
+            const iYStart = this.canvasHeight / 2 - CONFIG.ROAD_WIDTH / 2, iYEnd = this.canvasHeight / 2 + CONFIG.ROAD_WIDTH / 2;
+            const iXStart = this.canvasWidth / 2 - CONFIG.ROAD_WIDTH / 2, iXEnd = this.canvasWidth / 2 + CONFIG.ROAD_WIDTH / 2;
+            
+            let lookAheadPoint = { x: vehicle.x, y: vehicle.y };
+            const lookAheadDist = CONFIG.SAFE_DISTANCE / 2;
+
+            switch(vehicle.direction) {
+                case 'S': lookAheadPoint.y = iYEnd + lookAheadDist; break;
+                case 'N': lookAheadPoint.y = iYStart - lookAheadDist; break;
+                case 'E': lookAheadPoint.x = iXEnd + lookAheadDist; break;
+                case 'W': lookAheadPoint.x = iXStart - lookAheadDist; break;
+            }
+            
+            for (const other of this.grid.query(lookAheadPoint)) {
+                const dist = Math.hypot(lookAheadPoint.x - other.x, lookAheadPoint.y - other.y);
+                if (other.speed < 0.1 && dist < vehicle.height * 1.5) {
+                    if (vehicle.direction === other.direction && vehicle.lane === other.lane) {
+                         return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        spawnVehicle(type = 'car') {
+            const dir = ['N', 'S', 'E', 'W'][Math.floor(Math.random() * 4)];
+            const lane = Math.floor(Math.random() * CONFIG.LANE_COUNT);
+            this.vehicles.push(new Vehicle({ lane, direction: dir, type, canvasWidth: this.canvasWidth, canvasHeight: this.canvasHeight }));
+        }
+
+        dispatchAmbulance() { this.spawnVehicle('ambulance'); }
+
+        manageTrafficLights() {
+            if (this.lightControlMode === 'MANUAL') return;
+            
+            const activeAmbulance = this.vehicles.find(v => v.type === 'ambulance' && Math.hypot(v.x - this.canvasWidth / 2, v.y - this.canvasHeight / 2) < CONFIG.AMBULANCE_DETECTION_RANGE);
+            if (activeAmbulance) {
+                this.lightControlMode = 'EMERGENCY';
+                const targetDir = (activeAmbulance.direction === 'N' || activeAmbulance.direction === 'S') ? 'ns' : 'ew';
+                if (this.trafficLights[targetDir] !== 'green') {
+                    const otherDir = targetDir === 'ns' ? 'ew' : 'ns';
+                    if (this.trafficLights[otherDir] === 'green') { this.trafficLights[otherDir] = 'yellow'; this.trafficLights.timer = CONFIG.YELLOW_LIGHT_DURATION; } 
+                    else if (this.trafficLights[otherDir] !== 'yellow') { this.trafficLights[targetDir] = 'green'; this.trafficLights[otherDir] = 'red'; }
+                }
+                return;
+            } else if (this.lightControlMode === 'EMERGENCY') {
+                this.lightControlMode = 'AUTO'; this.trafficLights.timer = 1;
+            }
+            
+            this.trafficLights.timer -= this.replaySpeed;
+            if (this.trafficLights.timer <= 0) {
+                if (this.trafficLights.ns === 'yellow' || this.trafficLights.ew === 'yellow') {
+                    if (this.trafficLights.ns === 'yellow') this.trafficLights.ns = 'red'; else this.trafficLights.ew = 'red';
+                    this.trafficLights.timer = CONFIG.ALL_RED_DURATION;
+                } else {
+                    const { nsPressure, ewPressure } = this.getQueueMetrics();
+                    if (this.trafficLights.ns === 'green' && ewPressure > nsPressure + CONFIG.PRESSURE_THRESHOLD) { this.trafficLights.ns = 'yellow'; this.trafficLights.timer = CONFIG.YELLOW_LIGHT_DURATION; }
+                    else if (this.trafficLights.ew === 'green' && nsPressure > ewPressure + CONFIG.PRESSURE_THRESHOLD) { this.trafficLights.ew = 'yellow'; this.trafficLights.timer = CONFIG.YELLOW_LIGHT_DURATION; }
+                    else {
+                        if (nsPressure > ewPressure) { this.trafficLights.ns = 'green'; this.trafficLights.ew = 'red'; } else { this.trafficLights.ew = 'green'; this.trafficLights.ns = 'red'; }
+                        this.trafficLights.timer = CONFIG.MIN_GREEN_TIME;
+                    }
+                }
+            }
+        }
+
+        getQueueMetrics() {
+            let nsQueue = 0, ewQueue = 0, nsWait = 0, ewWait = 0;
+            const iYStart = this.canvasHeight / 2 - CONFIG.ROAD_WIDTH / 2, iYEnd = this.canvasHeight / 2 + CONFIG.ROAD_WIDTH / 2;
+            const iXStart = this.canvasWidth / 2 - CONFIG.ROAD_WIDTH / 2, iXEnd = this.canvasWidth / 2 + CONFIG.ROAD_WIDTH / 2;
+            for (const v of this.vehicles) {
+                if (v.waitingTime > 0) {
+                    if ((v.direction === 'S' && v.y < iYStart) || (v.direction === 'N' && v.y > iYEnd)) { nsQueue++; nsWait += v.waitingTime; }
+                    if ((v.direction === 'E' && v.x < iXStart) || (v.direction === 'W' && v.x > iXEnd)) { ewQueue++; ewWait += v.waitingTime; }
+                }
+            }
+            const nsPressure = nsQueue + (nsWait * CONFIG.PRESSURE_WEIGHT);
+            const ewPressure = ewQueue + (ewWait * CONFIG.PRESSURE_WEIGHT);
+            return { nsPressure, ewPressure };
+        }
+        
+        checkCollisions() {
+            for (const vehicle of this.vehicles) {
+                 if (vehicle.isCollided) continue;
+                for (const other of this.grid.query(vehicle)) {
+                    if (other.isCollided) continue;
+
+                    const a = vehicle.getBorders();
+                    const b = other.getBorders();
+                    
+                    if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) {
+                       if (vehicle.id < other.id) {
+                           this.minorAccidents++; 
+                       }
+                       
+                       vehicle.isCollided = other.isCollided = true;
+                       vehicle.collisionTimer = other.collisionTimer = CONFIG.ACCIDENT_PAUSE_DURATION;
+                       vehicle.speed = other.speed = 0;
+
+                       switch(other.direction) {
+                           case 'S': other.y -= 2; break;
+                           case 'N': other.y += 2; break;
+                           case 'E': other.x -= 2; break;
+                           case 'W': other.x += 2; break;
+                       }
+                       break; 
+                    }
+                }
+            }
+        }
+
+        update() {
+            this.manageTrafficLights();
+            if (this.vehicles.length < this.numVehicles) {
+                if (Math.random() < CONFIG.AMBULANCE_SPAWN_CHANCE) this.spawnVehicle('ambulance');
+                else this.spawnVehicle('car');
+            }
+
+            this.grid.clear();
+            this.vehicles.forEach(v => this.grid.insert(v));
+            
+            this.vehicles.forEach(v => v.update(this));
+            this.vehicles = this.vehicles.filter(v => !v.isOffscreen());
+            
+            this.checkCollisions();
+        }
+
+        getPackedState() {
+            const { nsPressure, ewPressure } = this.getQueueMetrics();
+            return {
+                vehicles: this.vehicles.map(v => ({ x: v.x, y: v.y, w: v.width, h: v.height, dir: v.direction, color: v.color, type: v.type, isCollided: v.isCollided, isBraking: v.isBraking })),
+                trafficLights: this.trafficLights,
+                stats: { 
+                    vehicleCount: this.vehicles.length, 
+                    nsPressure: Math.round(nsPressure), 
+                    ewPressure: Math.round(ewPressure), 
+                    lightControlMode: this.lightControlMode 
+                },
+                config: {
+                    LANE_COUNT: CONFIG.LANE_COUNT,
+                    LANE_WIDTH: CONFIG.LANE_WIDTH,
+                }
+            };
+        }
+    }
+
+    // --- WORKER MAIN ENTRY POINT ---
+    let simulation;
+    let simulationInterval;
+
+    self.onmessage = function(e) {
+        const { command, payload } = e.data;
+        if (command !== 'init' && !simulation) return;
+
+        switch (command) {
+            case 'init':
+                simulation = new Simulation(payload);
+                if (simulationInterval) clearInterval(simulationInterval);
+                simulationInterval = setInterval(() => {
+                    simulation.update();
+                    self.postMessage(simulation.getPackedState());
+                }, CONFIG.FIXED_TIMESTEP);
+                break;
+            case 'updateSetting': simulation.updateSetting(payload.key, payload.value); break;
+            case 'setManualLights': simulation.setManualLights(payload); break;
+            case 'resumeAutoLights': simulation.resumeAutoLights(); break;
+            case 'dispatchAmbulance': simulation.dispatchAmbulance(); break;
+            case 'pause': if (simulationInterval) { clearInterval(simulationInterval); simulationInterval = null; } break;
+            case 'resume':
+                if (!simulationInterval) {
+                     simulationInterval = setInterval(() => {
+                        simulation.update();
+                        self.postMessage(simulation.getPackedState());
+                    }, CONFIG.FIXED_TIMESTEP);
+                }
+                break;
+        }
+    };
+    </script>
+    
+    <script>
+    // ================================================================================= //
+    // --- MAIN THREAD UI & RENDERER LOGIC ---                                         --- //
+    // ================================================================================= //
+
+    let RENDER_CONFIG = {
+        LANE_COUNT: 3, 
+        LANE_WIDTH: 14, 
+        DEBOUNCE_DELAY: 150,
+    };
+
+    const ui = {
+        vehiclesValue: document.getElementById('vehiclesValue'),
+        nsDensityValue: document.getElementById('nsDensityValue'),
+        ewDensityValue: document.getElementById('ewDensityValue'),
+        lightStatus: document.getElementById('lightStatus'),
+        vehiclesSlider: document.getElementById('vehiclesSlider'),
+        speedSlider: document.getElementById('speedSlider'),
+        pauseButton: document.getElementById('pauseButton'),
+        forceNSButton: document.getElementById('forceNSButton'),
+        forceEWButton: document.getElementById('forceEWButton'),
+        resumeAutoButton: document.getElementById('resumeAutoButton'),
+        dispatchAmbulanceButton: document.getElementById('dispatchAmbulanceButton'),
+    };
+    const canvas = document.getElementById('simulationCanvas');
+    const ctx = canvas.getContext('2d');
+    const controlPanel = document.querySelector('.control-panel');
+
+    let renderState = { vehicles: [], trafficLights: { ns: 'red', ew: 'red' } };
+    let isPaused = false;
+    let animationFrameId;
+    let stepCounter = 0;
+    let isWorkerInitialized = false;
+
+    const workerBlob = new Blob([document.getElementById('worker').textContent], { type: 'application/javascript' });
+    const worker = new Worker(URL.createObjectURL(workerBlob));
+
+    worker.onmessage = (e) => {
+        if (!isWorkerInitialized && e.data.config) {
+            RENDER_CONFIG.LANE_COUNT = e.data.config.LANE_COUNT;
+            RENDER_CONFIG.LANE_WIDTH = e.data.config.LANE_WIDTH;
+            isWorkerInitialized = true;
+            resizeCanvas(); 
+        }
+
+        renderState = e.data;
+        updateUI(renderState.stats);
+        if (!animationFrameId) {
+            animationFrameId = requestAnimationFrame(draw);
+        }
+    };
+    worker.onerror = (e) => {
+        console.error("Error in simulation worker:", e);
+    };
+
+    function updateUI(stats) {
+        if (!stats) return;
+        ui.vehiclesValue.textContent = stats.vehicleCount;
+        ui.nsDensityValue.textContent = stats.nsPressure;
+        ui.ewDensityValue.textContent = stats.ewPressure;
+
+        ui.lightStatus.textContent = stats.lightControlMode;
+        ui.lightStatus.style.backgroundColor = stats.lightControlMode === 'EMERGENCY' ? 'var(--btn-red)' : 'var(--bg-color)';
+        ui.lightStatus.style.color = stats.lightControlMode === 'EMERGENCY' ? 'white' : 'var(--text-color)';
+        
+        const isManual = stats.lightControlMode === 'MANUAL';
+        ui.forceNSButton.classList.toggle('active', isManual && renderState.trafficLights.ns === 'green');
+        ui.forceEWButton.classList.toggle('active', isManual && renderState.trafficLights.ew === 'green');
+        ui.resumeAutoButton.classList.toggle('active', !isManual && stats.lightControlMode !== 'EMERGENCY');
+    }
+
+    function debounce(func, delay) {
+        let timeout;
+        return function(...args) {
+            const context = this;
+            clearTimeout(timeout);
+            timeout = setTimeout(() => func.apply(context, args), delay);
+        };
+    }
+
+    const debouncedUpdateVehicleCount = debounce((value) => {
+        worker.postMessage({ command: 'updateSetting', payload: { key: 'numVehicles', value: parseInt(value) } });
+    }, RENDER_CONFIG.DEBOUNCE_DELAY);
+
+    const debouncedUpdateSpeed = debounce((value) => {
+        worker.postMessage({ command: 'updateSetting', payload: { key: 'replaySpeed', value: parseFloat(value) } });
+    }, RENDER_CONFIG.DEBOUNCE_DELAY);
+
+    function setupEventListeners() {
+        ui.vehiclesSlider.oninput = (e) => debouncedUpdateVehicleCount(e.target.value);
+        ui.speedSlider.oninput = (e) => debouncedUpdateSpeed(e.target.value);
+        ui.pauseButton.onclick = togglePause;
+        ui.forceNSButton.onclick = () => worker.postMessage({ command: 'setManualLights', payload: 'ns' });
+        ui.forceEWButton.onclick = () => worker.postMessage({ command: 'setManualLights', payload: 'ew' });
+        ui.resumeAutoButton.onclick = () => worker.postMessage({ command: 'resumeAutoLights' });
+        ui.dispatchAmbulanceButton.onclick = () => {
+            worker.postMessage({ command: 'dispatchAmbulance' });
+            ui.dispatchAmbulanceButton.classList.add('flash');
+            setTimeout(() => ui.dispatchAmbulanceButton.classList.remove('flash'), 500);
+        };
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'p') togglePause(); });
+    }
+
+    function togglePause() {
+        isPaused = !isPaused;
+        ui.pauseButton.textContent = isPaused ? 'Resume' : 'Pause';
+        ui.pauseButton.classList.toggle('paused', isPaused);
+        worker.postMessage({ command: isPaused ? 'pause' : 'resume' });
+    }
+
+    function drawRoundedRect(ctx, x, y, width, height, radius) {
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + width - radius, y);
+        ctx.arcTo(x + width, y, x + width, y + radius, radius);
+        ctx.lineTo(x + width, y + height - radius);
+        ctx.arcTo(x + width, y + height, x + width - radius, y + height, radius);
+        ctx.lineTo(x + radius, y + height);
+        ctx.arcTo(x, y + height, x, y + height - radius, radius);
+        ctx.lineTo(x, y + radius);
+        ctx.arcTo(x, y, x + radius, y, radius);
+        ctx.closePath();
+    }
+    
+    function drawGrid() {
+        const roadColor = getComputedStyle(document.documentElement).getPropertyValue('--road-color').trim();
+        const sidewalkColor = getComputedStyle(document.documentElement).getPropertyValue('--sidewalk-color').trim();
+
+        ctx.fillStyle = sidewalkColor;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const centerX = canvas.width / 2, centerY = canvas.height / 2;
+        const roadWidth = RENDER_CONFIG.LANE_COUNT * RENDER_CONFIG.LANE_WIDTH * 2;
+        
+        let roadGradX = ctx.createLinearGradient(centerX - roadWidth/2, 0, centerX + roadWidth/2, 0);
+        roadGradX.addColorStop(0, '#6b7280'); roadGradX.addColorStop(0.5, roadColor); roadGradX.addColorStop(1, '#6b7280');
+        
+        let roadGradY = ctx.createLinearGradient(0, centerY - roadWidth/2, 0, centerY + roadWidth/2);
+        roadGradY.addColorStop(0, '#6b7280'); roadGradY.addColorStop(0.5, roadColor); roadGradY.addColorStop(1, '#6b7280');
+
+        ctx.fillStyle = roadGradX; ctx.fillRect(centerX - roadWidth/2, 0, roadWidth, canvas.height);
+        ctx.fillStyle = roadGradY; ctx.fillRect(0, centerY - roadWidth/2, canvas.width, roadWidth);
+
+        ctx.fillStyle = sidewalkColor;
+        drawRoundedRect(ctx, centerX - RENDER_CONFIG.LANE_WIDTH/2, centerY - RENDER_CONFIG.LANE_WIDTH/2, RENDER_CONFIG.LANE_WIDTH, RENDER_CONFIG.LANE_WIDTH, 5);
+        ctx.fill();
+        
+        ctx.strokeStyle = '#a8a29e'; ctx.lineWidth = 2;
+        for (let i = 1; i < RENDER_CONFIG.LANE_COUNT * 2; i++) {
+            if (i === RENDER_CONFIG.LANE_COUNT) continue;
+            ctx.setLineDash([10, 15]);
+            const x = centerX - roadWidth/2 + i * RENDER_CONFIG.LANE_WIDTH, y = centerY - roadWidth/2 + i * RENDER_CONFIG.LANE_WIDTH;
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, centerY - roadWidth/2); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(x, centerY + roadWidth/2); ctx.lineTo(x, canvas.height); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(centerX - roadWidth/2, y); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(centerX + roadWidth/2, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+        }
+        
+        ctx.setLineDash([]); ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+        for(let i = 0; i < RENDER_CONFIG.LANE_COUNT * 2; i++) {
+            const xPos = centerX - roadWidth/2 + i * RENDER_CONFIG.LANE_WIDTH, yPos = centerY - roadWidth/2 + i * RENDER_CONFIG.LANE_WIDTH;
+            ctx.fillRect(xPos, centerY - roadWidth/2 - RENDER_CONFIG.LANE_WIDTH, RENDER_CONFIG.LANE_WIDTH, RENDER_CONFIG.LANE_WIDTH);
+            ctx.fillRect(xPos, centerY + roadWidth/2, RENDER_CONFIG.LANE_WIDTH, RENDER_CONFIG.LANE_WIDTH);
+            ctx.fillRect(centerX - roadWidth/2 - RENDER_CONFIG.LANE_WIDTH, yPos, RENDER_CONFIG.LANE_WIDTH, RENDER_CONFIG.LANE_WIDTH);
+            ctx.fillRect(centerX + roadWidth/2, yPos, RENDER_CONFIG.LANE_WIDTH, RENDER_CONFIG.LANE_WIDTH);
+        }
+    }
+    
+    function drawVehicles() {
+        if (!renderState || !renderState.vehicles) return;
+        renderState.vehicles.forEach(v => {
+            ctx.save();
+            ctx.translate(v.x, v.y);
+            if (v.dir === 'E' || v.dir === 'W') ctx.rotate(Math.PI / 2);
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.2)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 2;
+            ctx.fillStyle = v.isCollided ? 'var(--btn-red)' : v.color;
+            drawRoundedRect(ctx, -v.w / 2, -v.h / 2, v.w, v.h, 3);
+            ctx.fill();
+            if (v.isBraking && !v.isCollided) { ctx.fillStyle = 'rgba(255, 50, 50, 0.8)'; ctx.fillRect(-v.w/2, v.h/2-1, v.w, 2); }
+            ctx.shadowColor = 'transparent';
+            if (v.type === 'ambulance') {
+                const isBlue = Math.floor(stepCounter / 8) % 2 === 0;
+                ctx.fillStyle = isBlue ? '#3b82f6' : '#ef4444';
+                ctx.fillRect(-v.w/2 + 1, -v.h/2 - 2, v.w-2, 3);
+            }
+            ctx.restore();
+        });
+    }
+    
+    function drawTrafficLights() {
+        if (!renderState || !renderState.trafficLights) return;
+        const lightSize = 6, roadWidth = RENDER_CONFIG.LANE_COUNT * RENDER_CONFIG.LANE_WIDTH * 2;
+        const positions = [
+            { x: canvas.width/2 + roadWidth/2 + 20, y: canvas.height/2 + roadWidth/2 + 20, rot: -Math.PI / 4, dir: 'W' },
+            { x: canvas.width/2 - roadWidth/2 - 20, y: canvas.height/2 + roadWidth/2 + 20, rot: Math.PI + Math.PI / 4, dir: 'S' },
+            { x: canvas.width/2 + roadWidth/2 + 20, y: canvas.height/2 - roadWidth/2 - 20, rot: -Math.PI * 3 / 4, dir: 'N' },
+            { x: canvas.width/2 - roadWidth/2 - 20, y: canvas.height/2 - roadWidth/2 - 20, rot: Math.PI / 4, dir: 'E' },
+        ];
+        positions.forEach(pos => {
+            const state = (pos.dir === 'N' || pos.dir === 'S') ? renderState.trafficLights.ns : renderState.trafficLights.ew;
+            const colors = { red: state === 'red' ? '#f56565' : '#4a0e0e', yellow: state === 'yellow' ? '#f6e05e' : '#5f5415', green: state === 'green' ? '#48bb78' : '#1c4532' };
+            ctx.save();
+            ctx.translate(pos.x, pos.y); ctx.rotate(pos.rot);
+            ctx.fillStyle = '#4a5568'; ctx.fillRect(-3, 0, 6, 20);
+            ctx.fillStyle = '#2d3748';
+            drawRoundedRect(ctx, -10, -30, 20, 50, 5);
+            ctx.fill();
+            ctx.beginPath(); ctx.arc(0, -15, lightSize, 0, 2*Math.PI); ctx.fillStyle = colors.red; ctx.fill();
+            ctx.beginPath(); ctx.arc(0, 0, lightSize, 0, 2*Math.PI); ctx.fillStyle = colors.yellow; ctx.fill();
+            ctx.beginPath(); ctx.arc(0, 15, lightSize, 0, 2*Math.PI); ctx.fillStyle = colors.green; ctx.fill();
+            ctx.restore();
+        });
+    }
+
+    function draw() {
+        animationFrameId = null;
+        stepCounter++;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawGrid();
+        drawVehicles();
+        drawTrafficLights();
+    }
+
+    function resizeCanvas() {
+        canvas.width = window.innerWidth - controlPanel.offsetWidth;
+        canvas.height = window.innerHeight;
+        
+        if (isWorkerInitialized) {
+            worker.postMessage({ command: 'updateSetting', payload: { key: 'canvasSize', value: { width: canvas.width, height: canvas.height } } });
+        }
+        
+        if (!animationFrameId) requestAnimationFrame(draw);
+    }
+
+    function init() {
+        resizeCanvas();
+        setupEventListeners();
+        worker.postMessage({
+            command: 'init',
+            payload: {
+                width: canvas.width,
+                height: canvas.height,
+                numVehicles: parseInt(ui.vehiclesSlider.value),
+                replaySpeed: parseFloat(ui.speedSlider.value),
+            }
+        });
+    }
+    init();
+    </script>
+</body>
+</html>
+

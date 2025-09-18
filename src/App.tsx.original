@@ -1,0 +1,838 @@
+import React, { useState } from 'react';
+import { ChevronRight, Menu, X, Car, AlertTriangle, Zap, BarChart3, Users, Clock, Leaf, Eye, Siren, Shield, Cloud, Phone, Mail, MapPin } from 'lucide-react';
+
+const App = () => {
+  const [currentPage, setCurrentPage] = useState('home');
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  const pages = [
+    { id: 'home', label: 'Home' },
+    { id: 'problem', label: 'Problem & Impact' },
+    { id: 'architecture', label: 'System Architecture' },
+    { id: 'features', label: 'Features & Innovations' },
+    { id: 'results', label: 'Results & Contact' }
+  ];
+
+  const navigateToPage = (pageId: string) => {
+    setCurrentPage(pageId);
+    setIsMenuOpen(false);
+  };
+
+  return (
+    <div className="min-h-screen bg-white font-sans">
+      {/* Navigation */}
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            <div className="flex items-center space-x-2">
+              <Car className="w-8 h-8 text-yellow-500" />
+              <span className="text-xl font-bold text-black">SUMO AI Traffic</span>
+            </div>
+            
+            {/* Desktop Navigation */}
+            <div className="hidden md:flex space-x-8">
+              {pages.map((page) => (
+                <button
+                  key={page.id}
+                  onClick={() => navigateToPage(page.id)}
+                  className={`px-3 py-2 text-sm font-medium transition-colors duration-200 ${
+                    currentPage === page.id
+                      ? 'text-yellow-600 border-b-2 border-yellow-500'
+                      : 'text-gray-700 hover:text-yellow-600'
+                  }`}
+                >
+                  {page.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Mobile Menu Button */}
+            <button
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              className="md:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
+            >
+              {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Navigation */}
+        {isMenuOpen && (
+          <div className="md:hidden bg-white border-t border-gray-200">
+            <div className="px-4 py-2 space-y-1">
+              {pages.map((page) => (
+                <button
+                  key={page.id}
+                  onClick={() => navigateToPage(page.id)}
+                  className={`block w-full text-left px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                    currentPage === page.id
+                      ? 'text-yellow-600 bg-yellow-50'
+                      : 'text-gray-700 hover:text-yellow-600 hover:bg-gray-50'
+                  }`}
+                >
+                  {page.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </nav>
+
+      {/* Page Content */}
+      <main className="pt-16">
+        {currentPage === 'home' && <HomePage onNavigate={navigateToPage} />}
+        {currentPage === 'problem' && <ProblemPage />}
+        {currentPage === 'architecture' && <ArchitecturePage />}
+        {currentPage === 'features' && <FeaturesPage />}
+        {currentPage === 'results' && <ResultsPage />}
+      </main>
+    </div>
+  );
+};
+
+// Home Page Component
+const HomePage = ({ onNavigate }: { onNavigate: (page: string) => void }) => {
+  return (
+    <div className="min-h-screen flex">
+      {/* Left Side - Abstract Yellow Background */}
+      <div className="hidden lg:flex lg:w-1/2 relative bg-gradient-to-br from-yellow-400 to-yellow-500 overflow-hidden">
+        {/* Abstract Geometric Shapes */}
+        <div className="absolute inset-0">
+          <div className="absolute top-20 left-20 w-64 h-64 bg-yellow-300/30 rounded-full blur-3xl"></div>
+          <div className="absolute bottom-32 right-16 w-80 h-80 bg-yellow-600/20 transform rotate-45"></div>
+          <div className="absolute top-1/2 left-1/4 w-48 h-48 bg-white/10 transform -rotate-12 rounded-3xl"></div>
+          <div className="absolute bottom-20 left-1/3 w-32 h-32 bg-yellow-200/40 rounded-full"></div>
+        </div>
+        
+        {/* Logo/Title */}
+        <div className="absolute top-8 left-8 z-10">
+          <div className="flex items-center space-x-3">
+            <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center shadow-lg">
+              <Car className="w-8 h-8 text-yellow-500" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-white">SUMO AI</h1>
+              <p className="text-white/80 text-lg">Traffic</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Right Side - Content Sections */}
+      <div className="w-full lg:w-1/2 flex flex-col justify-center px-8 lg:px-16 py-16">
+        <div className="max-w-lg space-y-8">
+          
+          {/* Mobile Logo */}
+          <div className="lg:hidden flex items-center space-x-3 mb-8">
+            <div className="w-12 h-12 bg-yellow-500 rounded-xl flex items-center justify-center">
+              <Car className="w-8 h-8 text-white" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-black">SUMO AI Traffic</h1>
+            </div>
+          </div>
+
+          {/* Introduction */}
+          <div className="space-y-4 pb-6 border-b border-gray-200">
+            <h2 className="text-2xl font-bold text-black">Introduction</h2>
+            <p className="text-gray-600 leading-relaxed">
+              Revolutionary AI-powered traffic management system using SUMO simulation and advanced machine learning to optimize urban traffic flow and reduce congestion.
+            </p>
+          </div>
+
+          {/* Problem */}
+          <div className="space-y-4 pb-6 border-b border-gray-200">
+            <h2 className="text-2xl font-bold text-black">Problem</h2>
+            <p className="text-gray-600 leading-relaxed">
+              Indian cities face severe traffic congestion, with Delhi and Bengaluru among the world's most congested. Road accidents cause 150,000+ deaths annually while emissions continue rising.
+            </p>
+          </div>
+
+          {/* Solution */}
+          <div className="space-y-4 pb-6 border-b border-gray-200">
+            <h2 className="text-2xl font-bold text-black">Solution (AI + SUMO)</h2>
+            <p className="text-gray-600 leading-relaxed">
+              Intelligent traffic control using computer vision, IoT sensors, and reinforcement learning integrated with SUMO simulation for real-time optimization and emergency vehicle priority.
+            </p>
+          </div>
+
+          {/* Impact */}
+          <div className="space-y-4 pb-6 border-b border-gray-200">
+            <h2 className="text-2xl font-bold text-black">Impact</h2>
+            <p className="text-gray-600 leading-relaxed">
+              25% reduction in crashes, 30% faster emergency response, 40% less fuel consumption, and significant improvement in air quality through optimized traffic flow.
+            </p>
+          </div>
+
+          {/* Get Started */}
+          <div className="space-y-4">
+            <h2 className="text-2xl font-bold text-black">Get Started</h2>
+            <button
+              onClick={() => onNavigate('problem')}
+              className="inline-flex items-center px-6 py-3 bg-yellow-500 text-white font-semibold rounded-lg hover:bg-yellow-600 transition-colors duration-200 shadow-lg hover:shadow-xl"
+            >
+              Explore Solution
+              <ChevronRight className="w-5 h-5 ml-2" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Problem & Impact Page - Temporary Placeholder
+const ProblemPage = () => (
+  <div className="min-h-screen flex items-center justify-center p-8">
+    <div className="max-w-4xl mx-auto text-center">
+      <h1 className="text-3xl font-bold mb-4">Problem & Impact</h1>
+      <p className="text-gray-600">This section is under construction.</p>
+    </div>
+  </div>
+);
+
+// System Architecture Page - Temporary Placeholder
+const ArchitecturePage = () => (
+  <div className="min-h-screen flex items-center justify-center p-8">
+    <div className="max-w-4xl mx-auto text-center">
+      <h1 className="text-3xl font-bold mb-4">System Architecture</h1>
+      <p className="text-gray-600">This section is under construction.</p>
+    </div>
+  </div>
+);
+
+// Features & Innovations Page - Temporary Placeholder
+const FeaturesPage = () => (
+  <div className="min-h-screen flex items-center justify-center p-8">
+    <div className="max-w-4xl mx-auto text-center">
+      <h1 className="text-3xl font-bold mb-4">Features & Innovations</h1>
+      <p className="text-gray-600">This section is under construction.</p>
+    </div>
+  </div>
+);
+
+// Results & Contact Page - Temporary Placeholder
+const ResultsPage = () => (
+  <div className="min-h-screen flex items-center justify-center p-8">
+    <div className="max-w-4xl mx-auto text-center">
+      <h1 className="text-3xl font-bold mb-4">Results & Contact</h1>
+      <p className="text-gray-600">This section is under construction.</p>
+    </div>
+  </div>
+);
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Hero Section */}
+      <section className="bg-gradient-to-r from-red-600 to-orange-600 text-white py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-4xl mx-auto">
+            <h1 className="text-4xl md:text-6xl font-bold mb-6">
+              The Traffic Crisis
+            </h1>
+            <p className="text-xl md:text-2xl text-red-100 mb-8">
+              India's urban areas face unprecedented traffic challenges affecting millions daily
+            </p>
+            
+            {/* Stats Grid */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-12">
+              {stats.map((stat, index) => (
+                <div key={index} className="bg-white/10 backdrop-blur-sm rounded-lg p-6">
+                  <div className="text-3xl font-bold text-yellow-300 mb-2">{stat.value}</div>
+                  <div className="text-sm font-semibold mb-1">{stat.title}</div>
+                  <div className="text-xs text-red-100">{stat.description}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Problems Section */}
+      <section className="py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-bold text-black mb-4">Critical Problems</h2>
+            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+              Understanding the scope and impact of traffic-related challenges in Indian cities
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            {problems.map((problem, index) => (
+              <div key={index} className="bg-white rounded-xl p-8 shadow-lg hover:shadow-xl transition-shadow duration-300">
+                <div className="flex items-center mb-6">
+                  {problem.icon}
+                  <h3 className="text-2xl font-bold text-black ml-4">{problem.title}</h3>
+                </div>
+                <p className="text-gray-600 mb-6 leading-relaxed">{problem.description}</p>
+                <ul className="space-y-2">
+                  {problem.stats.map((stat, statIndex) => (
+                    <li key={statIndex} className="flex items-center text-sm text-gray-700">
+                      <div className="w-2 h-2 bg-yellow-500 rounded-full mr-3"></div>
+                      {stat}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+};
+
+// System Architecture Page
+const ArchitecturePage = () => {
+  const layers = [
+    {
+      title: 'Data Sources',
+      icon: <Eye className="w-6 h-6" />,
+      items: ['CCTV Cameras', 'IR Sensors', 'IoT Devices', 'GPS Maps'],
+      color: 'bg-blue-500'
+    },
+    {
+      title: 'Preprocessing',
+      icon: <Zap className="w-6 h-6" />,
+      items: ['Kafka Streaming', 'YOLO Detection', 'ResNet Analysis', 'Sensor Fusion'],
+      color: 'bg-green-500'
+    },
+    {
+      title: 'Analytics',
+      icon: <BarChart3 className="w-6 h-6" />,
+      items: ['DBSCAN Clustering', 'Pattern Recognition', 'Traffic Prediction', 'Anomaly Detection'],
+      color: 'bg-purple-500'
+    },
+    {
+      title: 'Decision Engine',
+      icon: <Zap className="w-6 h-6" />,
+      items: ['Reinforcement Learning', 'Q-Learning', 'Policy Optimization', 'Multi-Agent System'],
+      color: 'bg-yellow-500'
+    },
+    {
+      title: 'Simulation',
+      icon: <Car className="w-6 h-6" />,
+      items: ['SUMO Integration', 'TraCI Interface', 'Scenario Testing', 'Performance Validation'],
+      color: 'bg-red-500'
+    },
+    {
+      title: 'Signal Control',
+      icon: <Siren className="w-6 h-6" />,
+      items: ['Traffic Lights', 'Emergency Priority', 'Adaptive Timing', 'Coordination'],
+      color: 'bg-indigo-500'
+    },
+    {
+      title: 'Dashboard',
+      icon: <BarChart3 className="w-6 h-6" />,
+      items: ['Real-time Monitoring', 'Alert System', 'Performance Metrics', 'Historical Data'],
+      color: 'bg-teal-500'
+    }
+  ];
+
+  return (
+    <div className="min-h-screen bg-gray-50 py-20">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center mb-16">
+          <h1 className="text-4xl md:text-6xl font-bold text-black mb-6">
+            System Architecture
+          </h1>
+          <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+            A comprehensive layered approach to intelligent traffic management
+          </p>
+        </div>
+
+        <div className="space-y-6">
+          {layers.map((layer, index) => (
+            <div key={index} className="relative">
+              {/* Connection Line */}
+              {index < layers.length - 1 && (
+                <div className="absolute left-1/2 -bottom-3 w-0.5 h-6 bg-gray-300 transform -translate-x-0.5 z-10"></div>
+              )}
+              
+              <div className="bg-white rounded-xl p-8 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
+                <div className="flex items-center mb-6">
+                  <div className={`${layer.color} text-white p-3 rounded-lg mr-4`}>
+                    {layer.icon}
+                  </div>
+                  <h3 className="text-2xl font-bold text-black">{layer.title}</h3>
+                </div>
+                
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  {layer.items.map((item, itemIndex) => (
+                    <div key={itemIndex} className="bg-gray-50 rounded-lg p-4 text-center">
+                      <span className="text-sm font-medium text-gray-700">{item}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Features & Innovations Page
+const FeaturesPage = () => {
+  const features = [
+    {
+      icon: <Eye className="w-8 h-8 text-blue-500" />,
+      title: 'IR for Fog Detection',
+      description: 'Advanced infrared sensors with 95% accuracy in low visibility conditions',
+      innovation: 'Group-Line Pressure & Heat Mix technology'
+    },
+    {
+      icon: <Siren className="w-8 h-8 text-red-500" />,
+      title: 'Ambulance Green Priority',
+      description: '15-second area clearance for emergency vehicles',
+      innovation: 'Dynamic priority queue management'
+    },
+    {
+      icon: <Shield className="w-8 h-8 text-green-500" />,
+      title: 'Red-Light Violation Control',
+      description: '25% reduction in crash rates through intelligent monitoring',
+      innovation: 'Predictive violation detection'
+    },
+    {
+      icon: <BarChart3 className="w-8 h-8 text-purple-500" />,
+      title: 'Real-time Dashboard',
+      description: 'Comprehensive monitoring and control interface',
+      innovation: 'Multi-layer data visualization'
+    },
+    {
+      icon: <Cloud className="w-8 h-8 text-indigo-500" />,
+      title: 'Edge + Cloud Scalability',
+      description: 'Support for 1000+ nodes with hybrid architecture',
+      innovation: 'Distributed processing framework'
+    },
+    {
+      icon: <Zap className="w-8 h-8 text-yellow-500" />,
+      title: 'Adaptive Signal Control',
+      description: 'Dynamic traffic light timing based on real-time conditions',
+      innovation: 'Reinforcement learning optimization'
+    }
+  ];
+
+  return (
+    <div className="min-h-screen bg-white py-20">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center mb-16">
+          <h1 className="text-4xl md:text-6xl font-bold text-black mb-6">
+            Features & Innovations
+          </h1>
+          <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+            Cutting-edge technologies and innovative approaches to solve traffic management challenges
+          </p>
+        </div>
+
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {features.map((feature, index) => (
+            <div key={index} className="bg-gray-50 rounded-xl p-8 hover:bg-white hover:shadow-lg transition-all duration-300 border border-gray-100">
+              <div className="flex items-center mb-6">
+                {feature.icon}
+                <h3 className="text-xl font-bold text-black ml-4">{feature.title}</h3>
+              </div>
+              
+              <p className="text-gray-600 mb-4 leading-relaxed">{feature.description}</p>
+              
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                <div className="text-sm font-semibold text-yellow-800 mb-1">Innovation:</div>
+                <div className="text-sm text-yellow-700">{feature.innovation}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Key Innovation Highlight */}
+        <div className="mt-16 bg-gradient-to-r from-yellow-500 to-yellow-600 rounded-xl p-8 text-white">
+          <div className="text-center">
+            <h3 className="text-2xl font-bold mb-4">Key Innovation: Group-Line Pressure & Heat Mix</h3>
+            <p className="text-xl text-yellow-100 max-w-3xl mx-auto">
+              Revolutionary fog detection technology combining thermal imaging with pressure sensors for 95% accuracy in adverse weather conditions
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Results & Contact Page
+const ResultsPage = () => {
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    organization: '',
+    message: ''
+  });
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value
+    });
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    alert('Thank you for your interest! We will contact you soon.');
+    setFormData({ name: '', email: '', organization: '', message: '' });
+  };
+
+  const results = [
+    { metric: 'Travel Time Reduction', before: '45 min', after: '28 min', improvement: '38%' },
+    { metric: 'Crash Reduction', before: '150/month', after: '112/month', improvement: '25%' },
+    { metric: 'Emergency Response', before: '12 min', after: '8 min', improvement: '33%' },
+    { metric: 'Fuel Consumption', before: '100%', after: '60%', improvement: '40%' }
+  ];
+
+  return (
+    <div className="min-h-screen bg-white py-20">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        {/* Results Section */}
+        <div className="mb-20">
+          <div className="text-center mb-16">
+            <h1 className="text-4xl md:text-6xl font-bold text-black mb-6">
+              Results & Impact
+            </h1>
+            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+              Measurable improvements in traffic flow, safety, and environmental impact
+            </p>
+          </div>
+
+          {/* Before vs After Table */}
+          <div className="bg-gray-50 rounded-xl p-8 mb-12">
+            <h3 className="text-2xl font-bold text-black mb-8 text-center">Performance Comparison</h3>
+            
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b-2 border-gray-200">
+                    <th className="text-left py-4 px-6 font-bold text-black">Metric</th>
+                    <th className="text-center py-4 px-6 font-bold text-red-600">Before</th>
+                    <th className="text-center py-4 px-6 font-bold text-green-600">After</th>
+                    <th className="text-center py-4 px-6 font-bold text-yellow-600">Improvement</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {results.map((result, index) => (
+                    <tr key={index} className="border-b border-gray-100 hover:bg-white transition-colors">
+                      <td className="py-4 px-6 font-semibold text-gray-800">{result.metric}</td>
+                      <td className="py-4 px-6 text-center text-red-600 font-medium">{result.before}</td>
+                      <td className="py-4 px-6 text-center text-green-600 font-medium">{result.after}</td>
+                      <td className="py-4 px-6 text-center">
+                        <span className="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm font-bold">
+                          {result.improvement}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Test Results Visualization */}
+          <div className="grid md:grid-cols-2 gap-8 mb-12">
+            <div className="bg-white rounded-xl p-8 shadow-lg">
+              <h4 className="text-xl font-bold text-black mb-6">Accuracy Metrics</h4>
+              <div className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-700">Vehicle Detection</span>
+                  <div className="flex items-center">
+                    <div className="w-32 bg-gray-200 rounded-full h-2 mr-3">
+                      <div className="bg-green-500 h-2 rounded-full" style={{width: '94%'}}></div>
+                    </div>
+                    <span className="text-sm font-bold">94%</span>
+                  </div>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-700">Fog Detection</span>
+                  <div className="flex items-center">
+                    <div className="w-32 bg-gray-200 rounded-full h-2 mr-3">
+                      <div className="bg-blue-500 h-2 rounded-full" style={{width: '95%'}}></div>
+                    </div>
+                    <span className="text-sm font-bold">95%</span>
+                  </div>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-700">Emergency Detection</span>
+                  <div className="flex items-center">
+                    <div className="w-32 bg-gray-200 rounded-full h-2 mr-3">
+                      <div className="bg-red-500 h-2 rounded-full" style={{width: '92%'}}></div>
+                    </div>
+                    <span className="text-sm font-bold">92%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-xl p-8 shadow-lg">
+              <h4 className="text-xl font-bold text-black mb-6">Performance Gains</h4>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="text-center p-4 bg-green-50 rounded-lg">
+                  <div className="text-2xl font-bold text-green-600">-38%</div>
+                  <div className="text-sm text-gray-700">Travel Time</div>
+                </div>
+                <div className="text-center p-4 bg-blue-50 rounded-lg">
+                  <div className="text-2xl font-bold text-blue-600">-25%</div>
+                  <div className="text-sm text-gray-700">Accidents</div>
+                </div>
+                <div className="text-center p-4 bg-purple-50 rounded-lg">
+                  <div className="text-2xl font-bold text-purple-600">-40%</div>
+                  <div className="text-sm text-gray-700">Fuel Waste</div>
+                </div>
+                <div className="text-center p-4 bg-yellow-50 rounded-lg">
+                  <div className="text-2xl font-bold text-yellow-600">+33%</div>
+                  <div className="text-sm text-gray-700">Response Speed</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Contact Section */}
+        <section className="bg-gray-900 rounded-xl p-8 lg:p-12 text-white">
+          <div className="grid lg:grid-cols-2 gap-12">
+            <div>
+              <h2 className="text-3xl font-bold mb-6">Contact for Demo</h2>
+              <p className="text-gray-300 mb-8 leading-relaxed">
+                Interested in implementing SUMO AI Traffic in your city? Get in touch for a personalized demonstration.
+              </p>
+              
+              <div className="space-y-4">
+                <div className="flex items-center">
+                  <Mail className="w-5 h-5 text-yellow-500 mr-3" />
+                  <span className="text-gray-300">eaglevision@miet.ac.in</span>
+                </div>
+                <div className="flex items-center">
+                  <Phone className="w-5 h-5 text-yellow-500 mr-3" />
+                  <span className="text-gray-300">+91 191 243 7678</span>
+                </div>
+                <div className="flex items-center">
+                  <MapPin className="w-5 h-5 text-yellow-500 mr-3" />
+                  <span className="text-gray-300">MIET, University of Jammu</span>
+                </div>
+              </div>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div>
+                <label htmlFor="name" className="block text-sm font-medium text-gray-300 mb-2">
+                  Name *
+                </label>
+                <input
+                  type="text"
+                  id="name"
+                  name="name"
+                  required
+                  value={formData.name}
+                  onChange={handleInputChange}
+                  className="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+                  placeholder="Your full name"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="email" className="block text-sm font-medium text-gray-300 mb-2">
+                  Email *
+                </label>
+                <input
+                  type="email"
+                  id="email"
+                  name="email"
+                  required
+                  value={formData.email}
+                  onChange={handleInputChange}
+                  className="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+                  placeholder="your.email@example.com"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="organization" className="block text-sm font-medium text-gray-300 mb-2">
+                  Organization
+                </label>
+                <input
+                  type="text"
+                  id="organization"
+                  name="organization"
+                  value={formData.organization}
+                  onChange={handleInputChange}
+                  className="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+                  placeholder="Your organization/company"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="message" className="block text-sm font-medium text-gray-300 mb-2">
+                  Message *
+                </label>
+                <textarea
+                  id="message"
+                  name="message"
+                  required
+                  rows={4}
+                  value={formData.message}
+                  onChange={handleInputChange}
+                  className="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent resize-none"
+                  placeholder="Tell us about your traffic management needs..."
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full bg-yellow-500 text-black font-bold py-3 px-6 rounded-lg hover:bg-yellow-400 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2 focus:ring-offset-gray-900"
+              >
+                Request Demo
+              </button>
+            </form>
+          </div>
+        </section>
+
+        {/* Footer */}
+        <footer className="mt-20 pt-8 border-t border-gray-200 text-center">
+          <p className="text-gray-600">
+            Developed by <span className="font-semibold text-black">Eagle Vision</span>, 
+            <span className="font-semibold text-black"> MIET</span>, 
+            <span className="font-semibold text-black"> University of Jammu</span>
+          </p>
+        </footer>
+      </div>
+    </div>
+  );
+};
+
+// Home Page Component
+const HomePage = ({ onNavigate }: { onNavigate: (page: string) => void }) => {
+  return (
+    <div className="min-h-screen flex">
+      {/* Left Side - Abstract Yellow Background */}
+      <div className="hidden lg:flex lg:w-1/2 relative bg-gradient-to-br from-yellow-400 to-yellow-500 overflow-hidden">
+        <div className="absolute inset-0">
+          <div className="absolute top-20 left-20 w-64 h-64 bg-yellow-300/30 rounded-full blur-3xl"></div>
+          <div className="absolute bottom-32 right-16 w-80 h-80 bg-yellow-600/20 transform rotate-45"></div>
+          <div className="absolute top-1/2 left-1/4 w-48 h-48 bg-white/10 transform -rotate-12 rounded-3xl"></div>
+          <div className="absolute bottom-20 left-1/3 w-32 h-32 bg-yellow-200/40 rounded-full"></div>
+        </div>
+        
+        {/* Logo/Title */}
+        <div className="absolute top-8 left-8 z-10">
+          <div className="flex items-center space-x-3">
+            <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center shadow-lg">
+              <Car className="w-8 h-8 text-yellow-500" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-white">SUMO AI</h1>
+              <p className="text-white/80 text-lg">Traffic</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Right Side - Content */}
+      <div className="w-full lg:w-1/2 flex flex-col justify-center px-8 lg:px-16 py-16">
+        <div className="max-w-lg space-y-8">
+          {/* Mobile Logo */}
+          <div className="lg:hidden flex items-center space-x-3 mb-8">
+            <div className="w-12 h-12 bg-yellow-500 rounded-xl flex items-center justify-center">
+              <Car className="w-8 h-8 text-white" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-black">SUMO AI Traffic</h1>
+            </div>
+          </div>
+
+          {/* Introduction */}
+          <div className="space-y-4 pb-6 border-b border-gray-200">
+            <h2 className="text-2xl font-bold text-black">Introduction</h2>
+            <p className="text-gray-600 leading-relaxed">
+              Revolutionary AI-powered traffic management system using SUMO simulation and advanced machine learning to optimize urban traffic flow and reduce congestion.
+            </p>
+          </div>
+
+          {/* Problem */}
+          <div className="space-y-4 pb-6 border-b border-gray-200">
+            <h2 className="text-2xl font-bold text-black">Problem</h2>
+            <p className="text-gray-600 leading-relaxed">
+              Indian cities face severe traffic congestion, with Delhi and Bengaluru among the world's most congested. Road accidents cause 150,000+ deaths annually while emissions continue rising.
+            </p>
+          </div>
+
+          {/* Solution */}
+          <div className="space-y-4 pb-6 border-b border-gray-200">
+            <h2 className="text-2xl font-bold text-black">Solution (AI + SUMO)</h2>
+            <p className="text-gray-600 leading-relaxed">
+              Intelligent traffic control using computer vision, IoT sensors, and reinforcement learning integrated with SUMO simulation for real-time optimization and emergency vehicle priority.
+            </p>
+          </div>
+
+          {/* Impact */}
+          <div className="space-y-4 pb-6 border-b border-gray-200">
+            <h2 className="text-2xl font-bold text-black">Impact</h2>
+            <p className="text-gray-600 leading-relaxed">
+              25% reduction in crashes, 30% faster emergency response, 40% less fuel consumption, and significant improvement in air quality through optimized traffic flow.
+            </p>
+          </div>
+
+          {/* Get Started */}
+          <div className="space-y-4">
+            <h2 className="text-2xl font-bold text-black">Get Started</h2>
+            <button
+              onClick={() => onNavigate('problem')}
+              className="inline-flex items-center px-6 py-3 bg-yellow-500 text-white font-semibold rounded-lg hover:bg-yellow-600 transition-colors duration-200 shadow-lg hover:shadow-xl"
+            >
+              Explore Solution
+              <ChevronRight className="w-5 h-5 ml-2" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Problem & Impact Page - Temporary Placeholder
+const ProblemPage = () => (
+  <div className="min-h-screen flex items-center justify-center p-8">
+    <div className="max-w-4xl mx-auto text-center">
+      <h1 className="text-3xl font-bold mb-4">Problem & Impact</h1>
+      <p className="text-gray-600">This section is under construction.</p>
+    </div>
+  </div>
+);
+
+// System Architecture Page - Temporary Placeholder
+const ArchitecturePage = () => (
+  <div className="min-h-screen flex items-center justify-center p-8">
+    <div className="max-w-4xl mx-auto text-center">
+      <h1 className="text-3xl font-bold mb-4">System Architecture</h1>
+      <p className="text-gray-600">This section is under construction.</p>
+    </div>
+  </div>
+);
+
+// Features & Innovations Page - Temporary Placeholder
+const FeaturesPage = () => (
+  <div className="min-h-screen flex items-center justify-center p-8">
+    <div className="max-w-4xl mx-auto text-center">
+      <h1 className="text-3xl font-bold mb-4">Features & Innovations</h1>
+      <p className="text-gray-600">This section is under construction.</p>
+    </div>
+  </div>
+);
+
+// Results & Contact Page - Temporary Placeholder
+const ResultsPage = () => (
+  <div className="min-h-screen flex items-center justify-center p-8">
+    <div className="max-w-4xl mx-auto text-center">
+      <h1 className="text-3xl font-bold mb-4">Results & Contact</h1>
+      <p className="text-gray-600">This section is under construction.</p>
+    </div>
+  </div>
+);
+
+export default App;
